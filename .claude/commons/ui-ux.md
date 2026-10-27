@@ -44,3 +44,5 @@
 
 - **All UI texts in German with correct umlauts** (`ä ö ü ß`). Logs and code stay
   English — see [code-style.md](code-style.md).
+- UI texts live in one central, keyed resource file; UI feedback goes through
+  the dev-build feedback overlay — see [dev-loop.md](dev-loop.md).

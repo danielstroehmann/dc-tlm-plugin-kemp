@@ -12,6 +12,7 @@ and run 'commons-sync'. Project-specific rules go BELOW the END marker.
 @.claude/commons/security.md
 @.claude/commons/testing.md
 @.claude/commons/ui-ux.md
+@.claude/commons/dev-loop.md
 <!-- END commons -->
 
 ## Project-specific conventions
