@@ -19,3 +19,33 @@
   or `bin/`) so later runs cost nothing; a throwaway script is not committed.
 - Prefer an existing, well-known tool over writing a new script — see the
   [code-style.md](code-style.md) "no NIH" rule.
+
+## Parallelize independent work
+
+The author often drops several feature ideas at once or in quick succession.
+Waiting for them to be built one after another wastes wall-clock time.
+
+- **Split, then fan out.** When a request (or a run of messages) contains
+  several work packages, break it into packages and run the **independent** ones
+  **in parallel** as subagents — launched together, in the background — instead
+  of sequentially. This is the agent's call; no need to ask. State the split in
+  one or two lines so the author can correct it.
+- **Independent means:** disjoint files/modules and no ordering dependency.
+  Packages that touch the same code, or where one needs the other's result, run
+  **sequentially** or in one agent. A shared foundation (schema, shared module,
+  API contract) is built **first**, then the dependent packages fan out on top.
+- **Isolate each parallel package in its own git worktree / feature branch**
+  branched from `dev`, so agents never edit the same checkout. The coordinating
+  agent merges finished branches back into `dev` and resolves conflicts (see
+  [git-workflow.md](git-workflow.md)).
+- **The main agent coordinates, it does not duplicate.** It writes each
+  subagent a self-contained brief (goal, scope, relevant files, applicable NFRs,
+  what is already decided), waits for results instead of redoing the work, and
+  integrates them. Separate test and review agents run at the **release gate**
+  over the integrated result, not per package (see [testing.md](testing.md)).
+- **Keep accepting new ideas while work runs.** A new, independent idea from the
+  author starts as an additional background package instead of queuing behind
+  the running ones; a dependent idea is queued behind what it depends on.
+- **Balance against token cost** (see above): do not spawn an agent for work
+  that is only a handful of tool calls — do it inline. Keep the fan-out to what
+  actually saves time (typically 2–5 parallel packages).

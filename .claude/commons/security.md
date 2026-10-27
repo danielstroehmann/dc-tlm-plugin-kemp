@@ -60,5 +60,7 @@
 
 ## Security review gate
 
-- Run `/security-review` **after every new feature**, before it is considered
-  done. The review explicitly includes OWASP Top 10 coverage.
+- Run `/security-review` over all changes since the last release **at the
+  release gate**, before the release tag is pushed (see
+  [testing.md](testing.md)). The review explicitly includes OWASP Top 10
+  coverage. Not required for local or home-lab dev/test deployments.

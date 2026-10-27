@@ -23,8 +23,9 @@
 
 - Commit and push only when asked. When work belongs on `dev`/a feature branch,
   do not commit directly to `main`.
-- A release follows the flow above and a successful test run — tests must pass
-  before deploy/release (see [testing.md](testing.md)).
+- A release follows the flow above and passes the **release gate** (full tests,
+  independent review, security review) before the tag is pushed. Local and
+  home-lab dev/test deployments are not gated (see [testing.md](testing.md)).
 
 ## Release trigger: tag only
 
