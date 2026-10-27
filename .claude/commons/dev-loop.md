@@ -31,8 +31,8 @@ app, not by describing it or annotating screenshots.
 - **Every web UI includes a feedback overlay in local/dev builds.** It is
   **excluded from release builds at build time** (not merely hidden), and the
   endpoint that stores feedback exists only in dev mode.
-- **Interaction:** hotkey on Mac, small floating button on iPhone → pick an
-  element → type a comment → save.
+- **Interaction:** a small floating button, the same on Mac and iPhone (no
+  hotkey to remember) → pick an element → type a comment → save.
 - **Each item records:** comment, element (stable selector and component name),
   its visible text and text key (see below), route/URL, viewport/device, build
   identity, a screenshot, timestamp, and `status` (`open` / `done`).
