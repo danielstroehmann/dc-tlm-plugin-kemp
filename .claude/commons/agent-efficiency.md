@@ -20,6 +20,15 @@
 - Prefer an existing, well-known tool over writing a new script — see the
   [code-style.md](code-style.md) "no NIH" rule.
 
+- **Context is re-read on every call.** Long sessions and many agents cost far more than output
+  (measured 2026-11-02: 200k tokens per call, one 5-hour limit gone in an hour). One feature per
+  session; hand over through the repo (`extreq/`, status docs), then the author runs `/clear`.
+- **Keep tool output small:** `grep`, `sed -n`, `| tail`; no whole files, logs or pages when a
+  part answers the question. Project CLAUDE.md stays short (target under 12 KB); details live in
+  `docs/` and are read on demand.
+- **Subagents use `model: sonnet` by default;** a stronger model only where the task needs it
+  (e.g. the security review). Cap their reports (about 20 lines).
+
 ## Parallelize independent work
 
 The author often drops several feature ideas at once or in quick succession.
