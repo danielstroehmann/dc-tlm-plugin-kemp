@@ -64,3 +64,6 @@
   release gate**, before the release tag is pushed (see
   [testing.md](testing.md)). The review explicitly includes OWASP Top 10
   coverage. Not required for local or home-lab dev/test deployments.
+- When the project has a security concept, the release review is the
+  concept-based review with residual risk register defined in
+  [security-governance.md](security-governance.md).

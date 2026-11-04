@@ -27,5 +27,7 @@
 ## Language conventions
 
 - **Code, identifiers, and all log output: English.**
+- **All documentation: English, always and everywhere** — README, `docs/`,
+  security concept and reviews, comments, commit messages.
 - **All UI texts: German, with correct umlauts** (`ä ö ü ß`, never `ae oe ue ss`).
 - See [ui-ux.md](ui-ux.md) for the UI side.

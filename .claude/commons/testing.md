@@ -64,7 +64,9 @@ toll on every iteration.
      suite (all levels below, incl. the upgrade test from
      [deployment.md](deployment.md));
   2. the separate reviewer agent reviews the full diff since the last release;
-  3. `/security-review` with OWASP coverage (see [security.md](security.md)).
+  3. `/security-review` with OWASP coverage (see [security.md](security.md));
+     in projects with a security concept, the concept-based security review
+     and residual risk check (see [security-governance.md](security-governance.md)).
   Findings are fixed (or explicitly deferred with the author's consent) and the
   suite is green **before** the tag is pushed. A red gate blocks the release.
 - Tests for each change must exist **by the release gate** at the latest; they
