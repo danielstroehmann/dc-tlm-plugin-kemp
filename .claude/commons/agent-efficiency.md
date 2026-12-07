@@ -50,8 +50,9 @@ Waiting for them to be built one after another wastes wall-clock time.
 - **The main agent coordinates, it does not duplicate.** It writes each
   subagent a self-contained brief (goal, scope, relevant files, applicable NFRs,
   what is already decided), waits for results instead of redoing the work, and
-  integrates them. Separate test and review agents run at the **release gate**
-  over the integrated result, not per package (see [testing.md](testing.md)).
+  integrates them. Separate test and review agents run at the **push gate**
+  (before every push to GitHub) over the integrated result, not per package
+  (see [testing.md](testing.md)).
 - **Keep accepting new ideas while work runs.** A new, independent idea from the
   author starts as an additional background package instead of queuing behind
   the running ones; a dependent idea is queued behind what it depends on.

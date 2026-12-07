@@ -9,6 +9,11 @@
 - **The primary loop is local.** Every project has **one command** that starts
   it locally with live reload / automatic rebuild: `scripts/dev-up` (e.g.
   `docker compose watch` or the stack's dev server behind it).
+- **Every project script runs on all three dev machines:** macOS (about 60 %,
+  system bash 3.2), Linux (about 30 %) and Windows (Git Bash, occasionally).
+  Scripts are POSIX `sh` / bash-3.2 compatible with no GNU-only flags, or run
+  their tooling inside a container; line endings are pinned via
+  `.gitattributes` (`* text=auto eol=lf`).
 - **A feature is "visible" when it runs locally** and the agent has told the
   author the URL and where to look — not when it "should work".
 - **Remote dev/test deployments are opt-in.** A deploy to a home-lab test system
@@ -20,8 +25,9 @@
 - **Seed / demo data**: the local dev start brings enough data that a new
   feature is visible immediately, without manual setup. Seeding runs only in dev
   mode and never touches existing data.
-- The inner loop is not gated by long-running tests or reviews — see the release
-  gate in [testing.md](testing.md).
+- A feature counts as complete only with its tests, and it is rolled out only
+  when the full suite is green locally. Reviews never gate the local loop; the
+  push gate runs before every push to GitHub (see [testing.md](testing.md)).
 
 ## UI feedback overlay
 

@@ -23,18 +23,24 @@
 
 - Commit and push only when asked. When work belongs on `dev`/a feature branch,
   do not commit directly to `main`.
-- A release follows the flow above and passes the **release gate** (full tests,
-  independent review, security review) before the tag is pushed. Local and
-  home-lab dev/test deployments are not gated (see [testing.md](testing.md)).
+- **Local commits are never gated** by reviews. **Every push to GitHub** —
+  branch or tag, so also every `v<VERSION>` tag and publish — first passes the
+  **push gate** (full local suite, independent test and review agents, security
+  review) over all changes not yet on GitHub (see [testing.md](testing.md)).
 
 ## Release trigger: tag only
 
 - **The full release machine fires ONLY when a version tag is pushed.** An
-  ordinary push (to any branch) runs the **test suite only** — fast feedback,
-  no build of publishable artifacts, no publish, no version bump.
-- Pushing a tag **`v<VERSION>`** starts the release pipeline: it reruns the
-  tests and then builds and publishes the artifacts (e.g. container images,
-  CLI binaries) under that version. **The released version comes from the
-  tag** — never auto-bumped on a normal push.
+  ordinary push (to any branch) triggers **nothing** remotely by default — no
+  test run, no build of publishable artifacts, no publish, no version bump.
+  Tests run locally (see [testing.md](testing.md)).
+- Pushing a tag **`v<VERSION>`** starts the release pipeline: it builds and
+  publishes the artifacts (e.g. container images, CLI binaries) under that
+  version. **The released version comes from the tag** — never auto-bumped on
+  a normal push.
+- **Remote test runs are opt-in per project:** a test job on push or in the tag
+  pipeline exists only after the agent explained it (what, where, why, cost)
+  and the author agreed. **Remote test jobs that already exist in a project
+  count as approved** (author, 2026-11-15) — keep them, do not remove them.
 - This keeps the everyday dev roundtrip fast; the expensive, full build runs
-  only at the deliberate tag gate.
+  only on a deliberate tag push.

@@ -18,6 +18,13 @@
 - This applies with full force to security primitives — never hand-roll them
   (see [security.md](security.md)).
 
+## Formatting & linting
+
+- Every project uses the stack's **standard formatter and linter** (e.g.
+  Prettier + ESLint, Ruff, gofmt), run automatically by the same **pre-commit
+  hook** as gitleaks (see [security.md](security.md)). Style is never argued
+  in review; the tool decides.
+
 ## Comments
 
 - Document the source **cleanly, for human interpretation**: explain the *why*
