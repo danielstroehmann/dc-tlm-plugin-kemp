@@ -26,8 +26,9 @@
   feature is visible immediately, without manual setup. Seeding runs only in dev
   mode and never touches existing data.
 - A feature counts as complete only with its tests, and it is rolled out only
-  when the full suite is green locally. Reviews never gate the local loop; the
-  push gate runs before every push to GitHub (see [testing.md](testing.md)).
+  when the full suite is green locally. Agent reviews gate nothing
+  by default; they run only on request or for a MAJOR release (see the fast
+  path in [testing.md](testing.md)).
 
 ## UI feedback overlay
 

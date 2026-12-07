@@ -31,9 +31,13 @@
   values; the deploy script writes the values into the host-side copy on `m3`
   (mode `600`, see [deployment.md](deployment.md)). `.env`, `./data` and any
   host-side override file are in `.gitignore`.
-- **A gitleaks pre-commit hook** enforces "no secrets in git" mechanically in
-  every project (NIST SSDF PS.1, OWASP Secrets Management Cheat Sheet). A hit
-  blocks the commit; false positives go into `.gitleaks.toml` with a reason.
+- **A gitleaks pre-commit and pre-push hook** enforces "no secrets in git"
+  mechanically in every project (NIST SSDF PS.1, OWASP Secrets Management Cheat
+  Sheet). A hit blocks the commit or push; false positives go into
+  `.gitleaks.toml` with a reason.
+- **Semgrep runs in the same pre-commit hook** on the staged files (SAST, a few
+  seconds). A blocking finding is fixed before the commit; a suppression carries
+  `false positive: <reason>`.
 
 ## Dependencies & supply chain
 
@@ -45,10 +49,11 @@
   `pip install --require-hashes`, …), never with floating versions.
 - **Base images are pinned** to an exact version tag (better: digest), not
   `latest`.
-- **Every push gate runs a vulnerability scan** of dependencies and the image
-  (Trivy, or the ecosystem's audit tool) — in every project, not only those with
-  a security concept (OWASP Top 10 A06, NIST SSDF PW.4). Critical and high
-  findings with a fix available are fixed before the push.
+- **Every deploy is followed by a vulnerability scan** of dependencies and the
+  image (Trivy, or the ecosystem's audit tool), in the background — in every
+  project, not only those with a security concept (OWASP Top 10 A06, NIST SSDF
+  PW.4). Critical and high findings with a fix available are fixed next (see the
+  fast path in [testing.md](testing.md)).
 
 ## Input handling & validation
 
@@ -107,13 +112,14 @@
 - **All log output is in English** (UI texts are German — see
   [code-style.md](code-style.md)).
 
-## Security review gate
+## Security review: only on request or for a MAJOR release (author, 2026-12-07)
 
-- Run `/security-review` over all changes not yet on GitHub **at the push
-  gate**, before every push (see [testing.md](testing.md)). The review
-  explicitly includes OWASP Top 10 coverage. Local commits and deployments from
-  the local repo are not blocked by it; all other rules in this file apply to
-  every change regardless.
-- When the project has a security concept, the push gate's review is the
+- `/security-review` with OWASP Top 10 coverage runs **only at the review gate**:
+  when the author asks for it, or for a MAJOR release (see
+  [testing.md](testing.md)). No push, deploy or tag waits for it otherwise.
+- **All other rules in this file apply to every change, always.** Security comes
+  from these technical rules and the deterministic checks (hooks, post-deploy
+  scans, smoke tests), not from the review step.
+- When the project has a security concept, a MAJOR release runs the
   concept-based review with residual risk register defined in
   [security-governance.md](security-governance.md).

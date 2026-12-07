@@ -23,10 +23,14 @@
 
 - Commit and push only when asked. When work belongs on `dev`/a feature branch,
   do not commit directly to `main`.
-- **Local commits are never gated** by reviews. **Every push to GitHub** —
-  branch or tag, so also every `v<VERSION>` tag and publish — first passes the
-  **push gate** (full local suite, independent test and review agents, security
-  review) over all changes not yet on GitHub (see [testing.md](testing.md)).
+- **No push is gated by agents.** Before a push to GitHub — branch or tag — the
+  full suite is green locally and the pre-push hook (gitleaks) passes (see the
+  fast path in [testing.md](testing.md)).
+- **A MAJOR release** (announced by the author) first passes the **review gate**:
+  independent test and review agents, security review, and — in a project with
+  a security concept — the release gate of
+  [security-governance.md](security-governance.md). MINOR and PATCH releases do
+  not, unless the author asks.
 
 ## Release trigger: tag only
 

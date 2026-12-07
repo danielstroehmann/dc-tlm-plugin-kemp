@@ -29,6 +29,17 @@
 - **Subagents use `model: sonnet` by default;** a stronger model only where the task needs it
   (e.g. the security review). Cap their reports (about 20 lines).
 
+## Subagents stay visible (author, 2026-12-07)
+
+- **Every subagent is visible in the chat bar of the window it was started from.** The author
+  wants to see what runs. This outweighs token savings.
+- Start subagents only through the session's own **Agent tool** (foreground or background) —
+  at every level, so also when a subagent starts further agents. Never as hidden processes:
+  no `claude -p` / headless runs via Bash, no detached or `nohup` jobs, no scripts that launch
+  agents out of sight.
+- Give each subagent a **short, telling description** (e.g. "Review: export filter") so the
+  entry in the chat bar says what it does.
+
 ## Parallelize independent work
 
 The author often drops several feature ideas at once or in quick succession.
@@ -50,9 +61,9 @@ Waiting for them to be built one after another wastes wall-clock time.
 - **The main agent coordinates, it does not duplicate.** It writes each
   subagent a self-contained brief (goal, scope, relevant files, applicable NFRs,
   what is already decided), waits for results instead of redoing the work, and
-  integrates them. Separate test and review agents run at the **push gate**
-  (before every push to GitHub) over the integrated result, not per package
-  (see [testing.md](testing.md)).
+  integrates them. Separate test and review agents run only at the **review gate**
+  (on request or for a MAJOR release) over the integrated result, not per
+  package (see [testing.md](testing.md)).
 - **Keep accepting new ideas while work runs.** A new, independent idea from the
   author starts as an additional background package instead of queuing behind
   the running ones; a dependent idea is queued behind what it depends on.

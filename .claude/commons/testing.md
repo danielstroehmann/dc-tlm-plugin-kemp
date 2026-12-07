@@ -9,7 +9,7 @@
 - **Writing tests is a fixed, permanent, unavoidable part of feature development
   and bug fixing** — of every kind the change needs (unit, integration,
   component, smoke, upgrade …). They are written **together with the change**,
-  not later and not in a batch at the push gate. An in-session check by
+  not later and not in a batch at the end. An in-session check by
   Claude is not a test; the tests live in the repo.
 - A bug fix starts with a test that reproduces the bug (red), then the fix
   turns it green.
@@ -50,97 +50,78 @@
   type.
 - **Concurrency and invariant tests must be able to fail.** "It took >= N ms" or
   "all threads finished" does not prove mutual exclusion: assert ordering or
-  exclusion directly and propagate exceptions from worker threads. At the
-  push gate, spot-check with mutations (remove the lock, invert the order) —
-  the test must turn red.
+  exclusion directly and propagate exceptions from worker threads. When
+  writing such a test, spot-check it with mutations (remove the lock, invert
+  the order) — the test must turn red.
 
 ## Test runtime: optimize runtime, never coverage
 
+- **Budget: the full suite finishes in at most 60 seconds** on the author's Mac, so
+  the fast path below holds. Above that is a test-speed defect to fix, never a
+  reason to skip or drop tests.
 - A speed-up may change *how* a test reaches its assertions, never *which* assertions it makes.
   Removing or merging a test needs proof it is a strict subset of another, plus the author's consent.
-- Measure, do not estimate; run test classes in parallel by default; a test that cannot run in
-  parallel is a defect. A race exposed by faster tests is a finding: fix the code, never add retries.
+- Measure, do not estimate; run test classes in parallel by default (browser and other heavy
+  tests capped at about 4 at a time); a test that cannot run in parallel is a defect. A race
+  exposed by faster tests is a finding: fix the code, never add retries.
 - Before working on test speed read `docs/test-runtime.md` in stroehmi-claude-commons (see
   `source=` in `.claude/commons/.manifest`).
 
-## When the gates apply: local is free, GitHub is gated (author, 2026-11-15)
+## Fast path: from finished feature to running in 1–2 minutes (author, 2026-12-07)
 
-The author is a private person who wants to test fast without giving up
-security. The line is drawn at the remote: **everything local is ungated,
-everything that reaches GitHub has passed the push gate.**
+The author builds hobby projects with real security requirements. Security comes
+from the **technical rules** ([security.md](security.md),
+[deployment.md](deployment.md)) and **deterministic checks**, not from agent
+reviews on every push. Goal: **1–2 minutes from the finished feature (its
+implementation commit) to running on `m3`, for testing or live.**
 
-- **Local — no gate.** Local commits, local runs, and deployments **from the
-  local repo** (locally or to a home-lab dev/test system) do not require the
-  separate test agent, the reviewer agent or `/security-review`. Iterate freely.
-  **Always required, also locally:** the change's own tests and a locally green
-  full suite before any rollout (see "Tests are part of every change" above).
-- **Security without the gate stays binding.** Every change follows
-  [security.md](security.md) in full: no secrets in git (stop and warn if one
-  would enter a diff), validation at trust boundaries, OWASP-aware design, no
-  hand-rolled security, vetted dependencies. Locally only the *review step* is
-  deferred, never the rules.
-- **Push gate — mandatory before every push to GitHub** (any branch, any tag,
-  so also every `v<VERSION>` tag and therefore every publish). Pushing still
-  happens only when the author asks ("push", "baue ein neues Release"); the
-  agent then runs the gate first. It covers **all changes not yet on GitHub**
-  (`git diff origin/<branch>..HEAD`; for a new branch, from its merge-base with
-  `origin/dev`). No marker is needed: what is on GitHub has passed the gate.
-  1. the separate test agent checks the tests critically, adds what is missing
-     and runs the **full** suite locally (all levels below, incl. the upgrade
-     test from [deployment.md](deployment.md));
-  2. the separate reviewer agent reviews that diff;
-  3. `/security-review` with OWASP coverage (see [security.md](security.md));
-     in projects with a security concept, the concept-based security review
-     and residual risk check (see [security-governance.md](security-governance.md)).
-  Findings are fixed (or explicitly deferred with the author's consent) and the
-  suite is green before the push. A red gate blocks the push; the agent reports
-  it and the author decides how to proceed.
-- **A tag on an already pushed commit** needs no new gate — its changes have
-  passed. "Baue ein neues Release" = push gate over what is not yet on GitHub
-  (if anything), then tag and push. **In a project with a security concept**
-  the release gate (concept delta → pentest → review → decision, see
-  [security-governance.md](security-governance.md)) runs on the
-  `release/v<VERSION>` branch before the tag is set.
-- **The push gate never blocks work on the next feature.** It runs on a frozen
-  snapshot of the commit to push, in its own worktree, as background work, while
-  development on `dev` continues locally (see
-  [agent-efficiency.md](agent-efficiency.md)). Gate fixes are committed on the
-  snapshot, pushed with it and merged back into `dev`; new commits do not enter
-  a push that is already being gated.
+- **Always, for every change (cheap, deterministic):** the change's own tests;
+  the pre-commit hook (formatter, linter, gitleaks, Semgrep on staged files, see
+  [security.md](security.md)); every technical rule of security.md and
+  deployment.md. If a secret would enter a diff, stop and warn.
+- **Blocking path, in this order** — state the measured time:
+  1. the **full suite** locally, in parallel (≤ 60 s, see above);
+  2. `scripts/deploy` to `m3` (≤ 45 s, see "Fast deploy" in
+     [deployment.md](deployment.md));
+  3. the **smoke tests** against `m3` run automatically; red or an unhealthy
+     container → automatic rollback (see deployment.md).
+  Nothing else blocks: no test agent, no reviewer agent, no `/security-review`,
+  no pentest, no governance documents.
+- **After the deploy, in the background, non-blocking:** Trivy (dependencies and
+  image), Lighthouse (mobile and desktop preset) and an OWASP ZAP baseline scan
+  from the LAN against `m3`. The result is one line to the author. A new
+  critical or high finding is fixed next; if it is exploitable right now, roll
+  back first.
+- **Push to GitHub** — still only when the author asks. Precondition: the suite
+  is green and the pre-push hook (gitleaks) passes. No agent gate. A tag push is
+  the same; the release pipeline is described in
+  [git-workflow.md](git-workflow.md).
 
-## Lean gate for small changes (author, 2026-11-06; tightened 2026-12-07)
+## Review gate: only on request or for a MAJOR release (author, 2026-12-07)
 
-- A push whose changes are only **bug fixes, cosmetic fixes or small adjustments** runs a lean
-  gate: the full suite, the separate **test agent**, and **one** independent agent that does
-  review **and** security review (OWASP) together. Reviewer and security reviewer are not separate
-  agents there.
-- **Parallel, not sequential.** As soon as the suite is green, the test agent and the
-  review+security agent start **at the same time**; the gate waits for both.
-- **Narrow scope.** Both agents get the diff under gate and the tests it touches, not the whole
-  repo; `model: sonnet`; report at most 10 lines.
-- **Hard time cap: 10 minutes** for the whole gate, measured from the implementation commit to the
-  push. What is still open then goes into the report (or the extreq Rückmeldung) as a Low point and
-  does not block; a red suite or a High/Medium finding still blocks. State the measured gate time.
-- Pushes containing **new features**, a MINOR/MAJOR release, or any change to authentication,
-  authorization, secrets, crypto or the edge keep the full gate with separate reviewer and
-  security review.
-- Rationale: the agents, not the tests, dominate the gate's wall-clock time; small fixes should be
-  on GitHub in minutes, not an hour (author, 2026-12-07: a 25-35 minute lean gate is unacceptable).
+- **Triggers, and only these two:** the author asks for it ("review",
+  "security review", "pentest", "dokumentiere …"), or a **MAJOR** release (which
+  only the author announces, see [git-workflow.md](git-workflow.md)). **No
+  automatic exceptions** — not for authentication, the edge or public apps;
+  the author steers by the two triggers.
+- **Content:** a separate **test agent** (checks the tests critically, adds
+  missing cases), a separate **reviewer agent** (reviews the diff, including
+  the UI rules of [ui-ux.md](ui-ux.md)) and `/security-review` with OWASP
+  coverage. For a MAJOR release in a project with a security concept, also the
+  release gate of [security-governance.md](security-governance.md). On request,
+  only what the author asked for runs.
+- **Scope:** all changes since the last review gate (or the last MAJOR tag).
+- **Independence:** test and review agents are distinct from the implementer;
+  an in-session "I checked it myself" is not a review.
+- **Execution:** everything in parallel, in the background on a frozen snapshot
+  in its own worktree — it never blocks work on the next feature. Agents get
+  the diff and the tests it touches, not the repo; `model: sonnet` (stronger
+  only for auth, crypto or edge changes); report at most 10 lines.
+- **Findings** are fixed or explicitly deferred with the author's consent. For a
+  MAJOR release a red gate blocks the tag; the author decides how to proceed.
 
-## Independent test & review agents
+## Test levels and smoke tests
 
-Implementation and verification are **separated**. The agent that writes a
-change must not be the only one that vouches for it — an in-session "I checked
-it myself" by the implementing agent does **not** satisfy these rules.
-
-- **The implementer writes the tests with the change** (see above). At the
-  push gate a **separate test agent** — distinct from the implementing one —
-  reviews those tests critically, adds missing cases and runs the full suite;
-  it reports defects rather than papering over them.
-- **Every change gets a separate review run by a reviewer agent** at the push
-  gate, before it reaches GitHub. The reviewer is independent of the
-  implementer, reviews the full diff, and its findings are addressed (or
-  explicitly deferred with the author's consent) before the push.
 - **Executable test levels.** Where the stack allows it, the standard set is
   **unit**, **integration**, **component**, and **smoke** tests — all committed
   to the repo, all runnable locally, all mandatory. Smoke tests must be runnable

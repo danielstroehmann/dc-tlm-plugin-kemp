@@ -41,7 +41,8 @@
 - **Clean alignment:** controls, tables and headings share the same left and right edges.
 - **Shareable state:** filters, sorting and selections live in the URL query string, so a copied
   address shows a colleague the same view.
-- A reviewer checks every new UI against this list at the push gate.
+- The implementer checks every new UI against this list; a reviewer agent checks it only at the
+  review gate (on request or for a MAJOR release, see [testing.md](testing.md)).
 
 ## Cross-project consistency
 
@@ -59,7 +60,8 @@
 - **Every web-based UI must score 100 in the Performance category of Google
   PageSpeed Insights** (Lighthouse) — for both the **mobile and desktop**
   analysis. This applies to all web UIs without exception.
-- Measure at every push gate; a score below 100 is a defect to fix, not a
+- Measured after every deploy, in the background (see the fast path in
+  [testing.md](testing.md)); a score below 100 is a defect to fix next, not a
   value to accept. The apps are LAN-only behind Authentik, so the online
   PageSpeed Insights cannot reach them: measure with the **Lighthouse CLI
   locally** (same engine and categories), once with the mobile and once with

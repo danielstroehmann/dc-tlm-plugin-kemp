@@ -46,6 +46,29 @@
   each app** (see [security.md](security.md)) — globally they would break
   embeddings such as Grafana in Home Assistant.
 
+## Fast deploy (author, 2026-12-07)
+
+Part of the fast path in [testing.md](testing.md): a finished feature runs on
+`m3` within 1–2 minutes.
+
+- **One command, `scripts/deploy`:** rsync only what changed (`.dockerignore`
+  keeps `node_modules`, `.git`, `./data` and the like out), build on `m3` **with
+  the layer cache** (the Dockerfile installs dependencies before copying the
+  source; never `--no-cache` by default), `docker compose up -d`, wait for the
+  `healthcheck`, run the smoke tests. Budget for a code-only change: **≤ 45 s**
+  deploy plus **≤ 15 s** smoke tests; state the measured time.
+- **Automatic rollback:** before the restart, the running image is kept as
+  `<app>:previous`. An unhealthy container or a red smoke test starts
+  `previous` again and reports it. **Exception:** if the deploy ran a migration,
+  no automatic image rollback (the old version must not run on newer data, see
+  "Upgrades" below) — stop and report; the restic snapshot is the way back.
+- **After the deploy, in the background, non-blocking:** Trivy image scan,
+  Lighthouse (mobile and desktop) and an OWASP ZAP baseline scan from the LAN.
+  Result as one line to the author (optionally via MQTT, see below).
+- The **upgrade test** (below) runs in the blocking path when the change touches
+  persisted state, its format or a migration; otherwise in the background after
+  the deploy.
+
 ## Data layout
 
 - Persisted / to-be-secured data goes under **`./data`**, organized into
