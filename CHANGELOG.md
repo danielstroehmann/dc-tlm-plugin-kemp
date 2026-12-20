@@ -5,6 +5,15 @@ its GitHub Release. Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
+Security rating in TLM for plugin endpoints.
+
+- `refreshConfiguration` now reports the negotiated TLS cipher suite of every endpoint (`cipherDiscovery`, e.g.
+  `TLS_AES_256_GCM_SHA384`) so TLM can show a security rating. One handshake per address and port (SNI = the
+  certificate's domain name), within the existing handshake time budget; if the handshake fails the field stays
+  empty and the refresh is unaffected. Requires that the sensor reaches the endpoint's address.
+
 ## [1.0.0]
 
 First stable release. All supported cases were verified end to end in a TLM tenant with a real sensor and

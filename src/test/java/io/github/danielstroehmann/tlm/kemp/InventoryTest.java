@@ -39,6 +39,7 @@ class InventoryTest {
     private KempMock lm;
     private KempClient client;
     private final List<String> lookups = new ArrayList<>();
+    private final List<String> ciphers = new ArrayList<>();
 
     @BeforeEach
     void start() {
@@ -57,6 +58,10 @@ class InventoryTest {
         inventory.servedCertificate = (host, port) -> {
             lookups.add(host + ":" + port);
             return presented;
+        };
+        inventory.negotiatedCipher = (host, port, sni) -> {
+            ciphers.add(host + ":" + port + "/" + sni);
+            return Optional.of("TLS_AES_256_GCM_SHA384");
         };
         return inventory.build(Snapshot.load(client, KempMock.MGMT_IP), false);
     }
@@ -162,5 +167,35 @@ class InventoryTest {
         RefreshConfigurationResponse<JsonNode> r = new Inventory(client).build(Snapshot.load(client, KempMock.MGMT_IP), false);
         assertEquals(port + ":", endpoint(r, "fresh").getPortWithCert());
         assertEquals(List.of(), r.getCertificates());
+    }
+
+    @Test
+    void cipherDiscoveryIsSetWithOneHandshakePerEndpoint() throws Exception {
+        lm.vs(4, "192.0.2.12", 8443, "tcp", "fresh", true, FACTORY);
+        RefreshConfigurationResponse<JsonNode> r = build(Optional.of(FACTORY_CERT));
+        assertEquals(1, ciphers.size());
+        assertTrue(ciphers.get(0).startsWith("192.0.2.12:8443/"));
+        r.getCertificates().forEach(c -> assertEquals("TLS_AES_256_GCM_SHA384", c.getCipherDiscovery()));
+    }
+
+    @Test
+    void failedCipherLookupLeavesCipherDiscoveryNull() throws Exception {
+        lm.vs(4, "192.0.2.12", 8443, "tcp", "fresh", true, FACTORY);
+        Inventory inventory = new Inventory(client);
+        inventory.servedCertificate = (host, port) -> Optional.of(FACTORY_CERT);
+        inventory.negotiatedCipher = (host, port, sni) -> { throw new IllegalStateException("boom"); };
+        RefreshConfigurationResponse<JsonNode> r = inventory.build(Snapshot.load(client, KempMock.MGMT_IP), false);
+        assertFalse(r.getCertificates().isEmpty());
+        r.getCertificates().forEach(c -> assertEquals(null, c.getCipherDiscovery()));
+    }
+
+    @Test
+    void realCipherLookupAgainstLocalTlsServer() throws Exception {
+        try (LocalServers.Tls server = new LocalServers.Tls("Kemp Factory Local")) {
+            Optional<String> suite = io.github.danielstroehmann.tlm.kemp.loadmaster.ServedCertificate
+                    .negotiatedCipherSuite("127.0.0.1", server.port(), "host.example.com",
+                            java.time.Duration.ofSeconds(5));
+            assertTrue(suite.orElseThrow().startsWith("TLS_"));
+        }
     }
 }

@@ -12,3 +12,10 @@ plugin-dist/
 # Personal IDE settings
 .vscode/
 .idea/
+
+# Contains environment-specific content (kept locally only)
+.claude/commons/deployment.md
+frontdoor/index-honeypot-v1.html
+
+# macOS
+.DS_Store

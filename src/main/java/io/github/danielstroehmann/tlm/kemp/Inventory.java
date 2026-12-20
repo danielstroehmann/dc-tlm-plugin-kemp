@@ -46,6 +46,15 @@ final class Inventory {
     BiFunction<String, Integer, Optional<X509Certificate>> servedCertificate =
             (host, port) -> ServedCertificate.fetch(host, port, ServedCertificate.DEFAULT_TIMEOUT);
 
+    /** Negotiated cipher suite of (host, port, SNI name); replaceable in tests. */
+    CipherLookup negotiatedCipher = (host, port, sni) ->
+            ServedCertificate.negotiatedCipherSuite(host, port, sni, ServedCertificate.DEFAULT_TIMEOUT);
+
+    @FunctionalInterface
+    interface CipherLookup {
+        Optional<String> apply(String host, int port, String sni);
+    }
+
     Inventory(KempClient client) {
         this.client = client;
     }
@@ -93,6 +102,8 @@ final class Inventory {
             }
         }
 
+        discoverCiphers(certificates, handshakeDeadline);
+
         RefreshConfigurationResponse<JsonNode> response = new RefreshConfigurationResponse<>();
         response.setAutomationInfo(automationInfo(snapshot, dataIps));
         response.setDataIpInfo(endpoints);
@@ -100,6 +111,42 @@ final class Inventory {
         log.info("Inventory: {} endpoints, {} certificates, web UI certificate managed: {}",
                 endpoints.size(), certificates.size(), manageWebUi);
         return response;
+    }
+
+    /**
+     * Sets {@code cipherDiscovery} (negotiated cipher suite) so TLM can rate the endpoint. One handshake per
+     * ip:port, SNI = domain name of the first certificate there; failure or exhausted budget leaves it null.
+     */
+    private void discoverCiphers(List<Certificate> certificates, long deadline) {
+        Map<String, Optional<String>> byEndpoint = new HashMap<>();
+        for (Certificate c : certificates) {
+            String key = c.getIpAndPort();
+            Optional<String> cipher = byEndpoint.get(key);
+            if (cipher == null) {
+                if (System.nanoTime() - deadline >= 0) {
+                    log.info("Skipping cipher lookup on {}: time budget for handshakes used up", key);
+                    cipher = Optional.empty();
+                } else {
+                    try {
+                        cipher = negotiatedCipher.apply(c.getIpAddress(), c.getPort(), sniName(c.getDomainName()));
+                    } catch (RuntimeException e) {
+                        log.info("Cipher lookup on {} failed: {}", key, e.getMessage());
+                        cipher = Optional.empty();
+                    }
+                }
+                byEndpoint.put(key, cipher);
+            }
+            cipher.ifPresent(c::setCipherDiscovery);
+        }
+    }
+
+    /** Domain name usable as SNI host name, else null (wildcards, blanks, IP literals). */
+    private static String sniName(String domain) {
+        if (domain == null || domain.isBlank() || domain.startsWith("*") || !domain.contains(".")
+                || domain.matches("[0-9.]+") || domain.contains(":") || domain.contains(" ")) {
+            return null;
+        }
+        return domain;
     }
 
     private AutomationInfo automationInfo(Snapshot snapshot, Set<String> dataIps) throws KempApiException {

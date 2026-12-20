@@ -5,11 +5,14 @@ import java.net.Socket;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
+import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
+import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509ExtendedTrustManager;
@@ -49,6 +52,38 @@ public final class ServedCertificate {
             }
         }
         return Optional.ofNullable(presented.get());
+    }
+
+    /**
+     * Negotiated TLS cipher suite (JSSE name, e.g. {@code TLS_AES_256_GCM_SHA384}) of a handshake with the service,
+     * reported to TLM as {@code cipherDiscovery}. {@code sni} (may be null) is sent as server name. Empty if the
+     * handshake fails; the peer is not verified (see class comment).
+     */
+    public static Optional<String> negotiatedCipherSuite(String host, int port, String sni, Duration timeout) {
+        try {
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, new TrustManager[] { new CapturingTrustManager(new AtomicReference<>()) }, null);
+            try (SSLSocket socket = (SSLSocket) context.getSocketFactory().createSocket()) {
+                socket.connect(new InetSocketAddress(host, port), (int) timeout.toMillis());
+                socket.setSoTimeout((int) timeout.toMillis());
+                if (sni != null && !sni.isBlank()) {
+                    try {
+                        SSLParameters params = socket.getSSLParameters();
+                        params.setServerNames(List.of(new SNIHostName(sni)));
+                        socket.setSSLParameters(params);
+                    } catch (IllegalArgumentException e) {
+                        log.debug("'{}' is not usable as SNI name, handshake without it", sni);
+                    }
+                }
+                socket.startHandshake();
+                String suite = socket.getSession().getCipherSuite();
+                log.info("Negotiated {} ({}) with {}:{}", suite, socket.getSession().getProtocol(), host, port);
+                return Optional.ofNullable(suite).filter(x -> !x.isBlank() && !x.contains("NULL_WITH_NULL"));
+            }
+        } catch (Exception e) {
+            log.info("Cipher suite of {}:{} not readable: {}", host, port, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     /**

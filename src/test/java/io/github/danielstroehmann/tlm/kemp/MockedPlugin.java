@@ -65,6 +65,7 @@ final class MockedPlugin extends KempLoadMasterPlugin {
     Inventory inventory(KempClient client) {
         Inventory inventory = super.inventory(client);
         inventory.servedCertificate = this::lookup;
+        inventory.negotiatedCipher = (host, port, sni) -> java.util.Optional.empty();
         return inventory;
     }
 
